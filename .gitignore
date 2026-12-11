@@ -1,0 +1,8 @@
+.env
+.env.*
+__pycache__/
+*.__pyc
+.venv/
+env/
+.pytest_cache/
+.coverage
