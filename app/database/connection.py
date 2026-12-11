@@ -1,43 +1,41 @@
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 from app.database.base import Base
 
-# Get database URL from environment configuration
+# Read database URL
 DATABASE_URL = settings.DATABASE_URL
 
-# Convert Render's postgres URL format
+# Parse and normalize PostgreSQL URL
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace(
-        "postgres://",
-        "postgresql://",
-        1
+        "postgres://", "postgresql://", 1
     )
 
-# Use installed psycopg2 driver instead of psycopg (v3)
-if DATABASE_URL.startswith("postgresql+psycopg://"):
-    DATABASE_URL = DATABASE_URL.replace(
-        "postgresql+psycopg://",
-        "postgresql+psycopg2://",
-        1
-    )
+url = make_url(DATABASE_URL)
 
-# Create SQLAlchemy engine
+# Select Psycopg 2 driver
+if url.drivername == "postgresql+psycopg":
+    url = url.set(drivername="postgresql+psycopg2")
+
+# Safe diagnostic: prints driver only, not credentials
+print("Database driver:", url.drivername)
+
+# Create engine
 engine = create_engine(
-    DATABASE_URL,
+    url,
     echo=settings.DEBUG,
     pool_pre_ping=True
 )
 
-# Create local session
 SessionLocal = sessionmaker(
     bind=engine,
     autocommit=False,
     autoflush=False
 )
 
-# Database dependency
 def get_db():
     db = SessionLocal()
     try:
