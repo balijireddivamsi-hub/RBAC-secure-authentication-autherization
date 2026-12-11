@@ -4,6 +4,17 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 from app.database.base import Base
 
+#get database URL  from environment configuaration
+DATABASE_URL = settings.DATABASE_URL
+
+#support postgresql URL format
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgres://",
+        "postgresql://",
+        1
+    )
+
 #create SQLAlchemy engine
 engine = create_engine(
     settings.DATABASE_URL,
