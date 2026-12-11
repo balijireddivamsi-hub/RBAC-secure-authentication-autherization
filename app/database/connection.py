@@ -8,19 +8,24 @@ from app.database.base import Base
 # Read database URL
 DATABASE_URL = settings.DATABASE_URL
 
-# Parse and normalize PostgreSQL URL
+# Normalize PostgreSQL URL
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace(
-        "postgres://", "postgresql://", 1
+        "postgres://",
+        "postgresql://",
+        1
     )
 
 url = make_url(DATABASE_URL)
 
-# Select Psycopg 2 driver
-if url.drivername == "postgresql+psycopg":
+# Force Psycopg 2 driver
+if url.drivername in (
+    "postgresql",
+    "postgresql+psycopg",
+    "postgresql+psycopg2"
+):
     url = url.set(drivername="postgresql+psycopg2")
 
-# Safe diagnostic: prints driver only, not credentials
 print("Database driver:", url.drivername)
 
 # Create engine
@@ -36,6 +41,7 @@ SessionLocal = sessionmaker(
     autoflush=False
 )
 
+
 def get_db():
     db = SessionLocal()
     try:
@@ -43,7 +49,9 @@ def get_db():
     finally:
         db.close()
 
+
 def create_database_tables():
     import app.database.models
+
     Base.metadata.create_all(bind=engine)
     print("Tables created")
