@@ -4,10 +4,10 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 from app.database.base import Base
 
-#get database URL  from environment configuaration
+# Get database URL from environment configuration
 DATABASE_URL = settings.DATABASE_URL
 
-#support postgresql URL format
+# Convert Render's postgres URL format
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace(
         "postgres://",
@@ -15,17 +15,29 @@ if DATABASE_URL.startswith("postgres://"):
         1
     )
 
-#create SQLAlchemy engine
+# Use installed psycopg2 driver instead of psycopg (v3)
+if DATABASE_URL.startswith("postgresql+psycopg://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql+psycopg://",
+        "postgresql+psycopg2://",
+        1
+    )
+
+# Create SQLAlchemy engine
 engine = create_engine(
-    settings.DATABASE_URL,
+    DATABASE_URL,
     echo=settings.DEBUG,
     pool_pre_ping=True
 )
 
-#create a local session
-SessionLocal = sessionmaker(bind=engine,autocommit=False,autoflush=False)
+# Create local session
+SessionLocal = sessionmaker(
+    bind=engine,
+    autocommit=False,
+    autoflush=False
+)
 
-#database dependency
+# Database dependency
 def get_db():
     db = SessionLocal()
     try:
@@ -34,7 +46,6 @@ def get_db():
         db.close()
 
 def create_database_tables():
-    #import all models before creating tables
     import app.database.models
     Base.metadata.create_all(bind=engine)
-    print("Tabel created")        
+    print("Tables created")
